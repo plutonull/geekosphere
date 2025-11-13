@@ -15,7 +15,7 @@
 #include <GL/glx.h>
 
 #ifdef HAVE_XMESAFINDBUFFER
-#include <GL/xmesa.h>
+/* #include <GL/xmesa.h> */
 #endif
 
 #include <pthread.h>
