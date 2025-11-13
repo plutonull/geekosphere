@@ -1,0 +1,7 @@
+NEWS
+----
+
+This is the first version of the Geekosphere plugin with a configure
+script that can run outside the xmms tree, with or without the
+"xmms-config" program available.
+

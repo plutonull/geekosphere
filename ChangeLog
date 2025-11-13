@@ -1,0 +1,11 @@
+1999-12-16  Ben Gertzfield  <che@debian.org>
+
+	* Remove debugging texture printfs
+	* Add slider for controlling max FPS, set to 0 for no limit
+	* Add debian directory for building Debian packages
+
+1999-12-16  Ben Gertzfield  <che@debian.org>
+
+	* Initial release of new independant configure scripted
+ 	Geekosphere.
+

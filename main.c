@@ -122,10 +122,95 @@ static GLdouble frames_per_second(void)
 
     return fps;
 }
+/*
+ * Create a GLX window with the specified width and height.
+ *
+ * GLX code based on example opengl_spectrum XMMS plugin.
+ *
+ */
+
+static Window create_window(int width, int height)
+{
+    int attr_list[] = { GLX_RGBA,
+			GLX_DEPTH_SIZE, 24, 
+			GLX_DOUBLEBUFFER,
+			None };
+    XSetWindowAttributes attr;
+    unsigned long mask;
+    Window root, win;
+    XVisualInfo *visinfo;
+    Atom wm_protocols[1];
+
+    screen_number = DefaultScreen(dpy);
+    root = RootWindow(dpy, screen_number);
+    root_x = DisplayWidth(dpy, screen_number);
+    root_y = DisplayHeight(dpy, screen_number);
+
+    visinfo = glXChooseVisual(dpy, screen_number, attr_list);
+
+    if(!visinfo)
+	return 0;
+
+    attr.background_pixel = 0;
+    attr.border_pixel = 0;
+    attr.colormap = colormap = XCreateColormap(dpy, root, visinfo->visual, AllocNone);
+    attr.event_mask = StructureNotifyMask | KeyPressMask;
+    mask = CWBackPixel | CWBorderPixel | CWColormap | CWEventMask;
+    win = XCreateWindow(dpy, root, 0, 0, width, height,
+			0, visinfo->depth, InputOutput,
+			visinfo->visual, mask, &attr);
+
+    XmbSetWMProperties(dpy, win, "Geekosphere " VERSION,
+		       "Geekosphere " VERSION, NULL, 0, NULL, NULL,
+		       NULL);
+    wm_delete_window_atom = wm_protocols[0] = XInternAtom(dpy,
+							  "WM_DELETE_WINDOW",
+							  False);
+
+    XSetWMProtocols(dpy, win, wm_protocols, 1);
+
+    glxcontext = glXCreateContext(dpy, visinfo, NULL, GL_TRUE);
+
+    glXMakeCurrent(dpy, win, glxcontext);
+
+    return win;
+}
+
 
 void *draw_thread_func(void *arg)
 {
     Bool configured = FALSE;
+    dpy = XOpenDisplay(NULL);
+    window = create_window(gkos_config->winw, gkos_config->winh);
+
+    XMapWindow(dpy, window);
+
+    if (gkos_config->tdfx_mode)
+	XMoveResizeWindow(dpy, window, 0, 0, root_x, root_y);
+
+    glClearColor(0.0, 0.0, 0.0, 0.0);
+    glColor3f(1.0, 1.0, 1.0);
+    glDepthFunc(GL_LESS);
+    glShadeModel(GL_SMOOTH);
+    glEnable(GL_LIGHTING);
+    glEnable(GL_AUTO_NORMAL);
+    glEnable(GL_NORMALIZE);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+    srand(time(NULL));
+    gettimeofday(&last_time, NULL);
+
+    gkos_going = 1;
+
+    gkos_new_camera();
+    gkos_init_lights();
+    gkos_init_textures();
+    gkos_init_objects();
+
+    //gkos_fun_nurb();
+    //gkos_cobb_nurbsphere();
+    gkos_sweep_sphere(3.0);
+    //gkos_sweep_chessman();
 
 #ifdef HAVE_SCHED_SETSCHEDULER
     if(xmms_check_realtime_priority()) {
@@ -211,60 +296,6 @@ void *draw_thread_func(void *arg)
     pthread_exit(NULL);
 }
 
-/*
- * Create a GLX window with the specified width and height.
- *
- * GLX code based on example opengl_spectrum XMMS plugin.
- *
- */
-
-static Window create_window(int width, int height)
-{	
-    int attr_list[] = { GLX_RGBA,
-			GLX_DEPTH_SIZE, 24, 
-			GLX_DOUBLEBUFFER,
-			None };
-    XSetWindowAttributes attr;
-    unsigned long mask;
-    Window root, win;
-    XVisualInfo *visinfo;
-    Atom wm_protocols[1];
-    
-    screen_number = DefaultScreen(dpy);
-    root = RootWindow(dpy, screen_number);
-    root_x = DisplayWidth(dpy, screen_number);
-    root_y = DisplayHeight(dpy, screen_number);
-
-    visinfo = glXChooseVisual(dpy, screen_number, attr_list);
-    
-    if(!visinfo)
-	return 0;
-    
-    attr.background_pixel = 0;
-    attr.border_pixel = 0;
-    attr.colormap = colormap = XCreateColormap(dpy, root, visinfo->visual, AllocNone);
-    attr.event_mask = StructureNotifyMask | KeyPressMask;
-    mask = CWBackPixel | CWBorderPixel | CWColormap | CWEventMask;
-    win = XCreateWindow(dpy, root, 0, 0, width, height,
-			0, visinfo->depth, InputOutput,
-			visinfo->visual, mask, &attr);
-
-    XmbSetWMProperties(dpy, win, "Geekosphere " VERSION,
-		       "Geekosphere " VERSION, NULL, 0, NULL, NULL,
-		       NULL);
-    wm_delete_window_atom = wm_protocols[0] = XInternAtom(dpy,
-							  "WM_DELETE_WINDOW",
-							  False);
-
-    XSetWMProtocols(dpy, win, wm_protocols, 1);
-
-    glxcontext = glXCreateContext(dpy, visinfo, NULL, GL_TRUE);
-
-    glXMakeCurrent(dpy, win, glxcontext);
-
-    return win;
-}
-
 static void start_display(void)
 {
 #ifdef HAVE_XMESAFINDBUFFER
@@ -273,38 +304,6 @@ static void start_display(void)
     else
 	unsetenv("MESA_GLX_FX");
 #endif
-
-    dpy = XOpenDisplay(NULL);
-    window = create_window(gkos_config->winw, gkos_config->winh);
-
-    XMapWindow(dpy, window);
-
-    if (gkos_config->tdfx_mode)
-	XMoveResizeWindow(dpy, window, 0, 0, root_x, root_y);
-
-    glClearColor(0.0, 0.0, 0.0, 0.0);
-    glColor3f(1.0, 1.0, 1.0);
-    glDepthFunc(GL_LESS);
-    glShadeModel(GL_SMOOTH);
-    glEnable(GL_LIGHTING);
-    glEnable(GL_AUTO_NORMAL);
-    glEnable(GL_NORMALIZE);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
-    srand(time(NULL));
-    gettimeofday(&last_time, NULL);
-
-    gkos_going = 1;
-
-    gkos_new_camera();
-    gkos_init_lights();
-    gkos_init_textures();
-    gkos_init_objects();
-
-    //gkos_fun_nurb();
-    //gkos_cobb_nurbsphere();
-    gkos_sweep_sphere(3.0);
-    //gkos_sweep_chessman();
 
     pthread_create(&draw_thread, NULL, draw_thread_func, NULL);
 }
