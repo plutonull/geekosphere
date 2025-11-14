@@ -22,15 +22,13 @@ dialog.
 
 To compile, simply run:
 
-% ./configure
 % make
 (su to root)
 # make install
 
-The configure script will try to guess where your xmms install should
-be by looking at where the xmms binary lives. It can easily guess
-wrong, though, so be careful! If it can't figure it out, force the
-prefix with ./configure --prefix=/usr or some other equivalent.
+The makefile uses the xmms-config program, installed with xmms (or 
+with its development files, if you installed with a package manager)
+to automatically detect the correct paths and flags.
 
 This version of the Geekosphere plugin does not require the main XMMS
 source tree to build, but you must have an "xmms-devel" or equivalent
@@ -71,5 +69,5 @@ Then, in the configure dialog, bring up the file selector and choose
 your own texture map. Voila!
 
 -- Ben Gertzfield <che@debian.org> 16 December 1999
-
+-- Allon L 13 November 2025
 
